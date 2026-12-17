@@ -3,6 +3,7 @@ package deploy
 import (
 	"fmt"
 
+	"github.com/0xSplits/kayron/pkg/release/schema/release/deploy/auto"
 	"github.com/0xSplits/kayron/pkg/release/schema/release/deploy/branch"
 	"github.com/0xSplits/kayron/pkg/release/schema/release/deploy/preview"
 	"github.com/0xSplits/kayron/pkg/release/schema/release/deploy/release"
@@ -10,12 +11,13 @@ import (
 	"github.com/xh3b4sd/tracer"
 )
 
-// Struct defines exactly one mutually exclusive declaration of either Branch,
-// Release or Suspend as required deployment instruction. Struct may also define
-// Preview as a testing environment only deployment mechanism for pull requests,
-// which does not influence the main deployment strategy configuration mentioned
-// above.
+// Struct defines exactly one mutually exclusive declaration of either Auto,
+// Branch, Release or Suspend as required deployment instruction. Struct may also
+// define Preview as a testing environment only deployment mechanism for pull
+// requests, which does not influence the main deployment strategy configuration
+// mentioned above.
 type Struct struct {
+	Auto    auto.Bool      `yaml:"auto,omitempty"`
 	Branch  branch.String  `yaml:"branch,omitempty"`
 	Preview preview.Bool   `yaml:"preview,omitempty"`
 	Release release.String `yaml:"release,omitempty"`
@@ -23,10 +25,14 @@ type Struct struct {
 }
 
 func (s Struct) Empty() bool {
-	return s.Branch.Empty() && s.Preview.Empty() && s.Release.Empty() && s.Suspend.Empty()
+	return s.Auto.Empty() && s.Branch.Empty() && s.Preview.Empty() && s.Release.Empty() && s.Suspend.Empty()
 }
 
 func (s Struct) String() string {
+	if !s.Auto.Empty() {
+		return fmt.Sprintf("auto=%s", s.Auto.String())
+	}
+
 	if !s.Branch.Empty() {
 		return fmt.Sprintf("branch=%s", s.Branch.String())
 	}
@@ -51,9 +57,16 @@ func (s Struct) Verify() error {
 	// that s.Preview is not a deployment strategy and is therefore not considered
 	// for this check.
 	{
-		lis := enabled(s.Branch, s.Release, s.Suspend)
+		lis := enabled(s.Auto, s.Branch, s.Release, s.Suspend)
 		if len(lis) > 1 {
 			return tracer.Mask(deploymentStrategyError, tracer.Context{Key: "enabled", Value: lis})
+		}
+	}
+
+	if !s.Auto.Empty() {
+		err := s.Auto.Verify()
+		if err != nil {
+			return tracer.Mask(err)
 		}
 	}
 

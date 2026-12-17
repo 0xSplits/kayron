@@ -9,6 +9,7 @@ import (
 	"github.com/0xSplits/kayron/pkg/envvar"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ecr"
+	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/xh3b4sd/choreo/jitter"
 	"github.com/xh3b4sd/logger"
 	"github.com/xh3b4sd/tracer"
@@ -38,6 +39,7 @@ type Config struct {
 // of container repository and image tag prefixes, e.g. kayron:v*.
 type Handler struct {
 	ecr *ecr.Client
+	ecs *ecs.Client
 	env envvar.Env
 	jit *jitter.Jitter[time.Duration]
 	key *awsauthn.Keychain
@@ -62,6 +64,7 @@ func New(c Config) *Handler {
 
 	return &Handler{
 		ecr: ecr.NewFromConfig(c.Aws),
+		ecs: ecs.NewFromConfig(c.Aws),
 		env: c.Env,
 		jit: jitter.New[time.Duration](jitter.Config{Per: 0.01}),
 		key: awsauthn.New(awsauthn.Config{Aws: c.Aws}),

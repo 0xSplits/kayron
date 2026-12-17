@@ -207,6 +207,25 @@ func Test_Schema_Verify_failure(t *testing.T) {
 			},
 			mat: release.IsServiceDeployPreview,
 		},
+		// Case 010, auto and pinned release
+		{
+			sch: Schema{
+				Release: release.Slice{
+					{
+						Docker: docker.String("kayron"),
+						Github: github.String("kayron"),
+						Deploy: deploy.Struct{
+							Auto:    true,
+							Release: "v1.8.2",
+						},
+						Labels: labels.Struct{
+							Source: "foo",
+						},
+					},
+				},
+			},
+			mat: deploy.IsDeploymentStrategy,
+		},
 	}
 
 	for i, tc := range testCases {
@@ -251,6 +270,41 @@ func Test_Schema_Verify_success(t *testing.T) {
 						Github: github.String("specta"),
 						Deploy: deploy.Struct{
 							Release: "v1.8.2",
+						},
+						Labels: labels.Struct{
+							Source: "foo",
+						},
+					},
+				},
+			},
+		},
+		// Case 002, auto, preview deployments
+		{
+			sch: Schema{
+				Release: release.Slice{
+					{
+						Docker: docker.String("kayron"),
+						Github: github.String("kayron"),
+						Deploy: deploy.Struct{
+							Auto:    true,
+							Preview: true,
+						},
+						Labels: labels.Struct{
+							Source: "foo",
+						},
+					},
+				},
+			},
+		},
+		// Case 003, auto
+		{
+			sch: Schema{
+				Release: release.Slice{
+					{
+						Docker: docker.String("kayron"),
+						Github: github.String("kayron"),
+						Deploy: deploy.Struct{
+							Auto: true,
 						},
 						Labels: labels.Struct{
 							Source: "foo",

@@ -25,6 +25,7 @@ type Config struct {
 
 type Reference struct {
 	cac *cache.Cache
+	env envvar.Env
 	git *github.Client
 	log logger.Interface
 	own string
@@ -60,6 +61,7 @@ func New(c Config) *Reference {
 
 	return &Reference{
 		cac: c.Cac,
+		env: c.Env,
 		git: c.Git,
 		log: c.Log,
 		own: own,

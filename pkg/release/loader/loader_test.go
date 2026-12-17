@@ -54,6 +54,16 @@ func Test_Loader(t *testing.T) {
 						},
 					},
 					{
+						Docker: docker.String("alloy"),
+						Github: github.String("alloy"),
+						Deploy: deploy.Struct{
+							Auto: true,
+						},
+						Labels: labels.Struct{
+							Source: "testdata/case.001/service/auto.yaml",
+						},
+					},
+					{
 						Docker: docker.String("splits"),
 						Github: github.String("server"),
 						Labels: labels.Struct{

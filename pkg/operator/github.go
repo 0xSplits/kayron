@@ -1,7 +1,10 @@
 package operator
 
 import (
+	"net/http"
+
 	"github.com/0xSplits/kayron/pkg/envvar"
+	"github.com/0xSplits/kayron/pkg/etag"
 	"github.com/google/go-github/v76/github"
 )
 
@@ -25,5 +28,8 @@ func newGit(env envvar.Env) *github.Client {
 	//     return github.NewClient(&http.Client{Transport: itr})
 	//
 
-	return github.NewClient(nil).WithAuthToken(env.GithubToken)
+	// Our reconciliation loop asks for the same things over and over again. The
+	// conditional requests of this transport keep us below the rate limit.
+
+	return github.NewClient(&http.Client{Transport: etag.New(http.DefaultTransport)}).WithAuthToken(env.GithubToken)
 }

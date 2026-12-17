@@ -84,6 +84,28 @@ that Kayron may also keep the respective deployment status up to date in Github.
    schedule described above resets so that the received webhook event creates a
    new 10 second interval.
 
+### Deployment Strategies
+
+Every release definition in the [release artifacts] repository must use exactly
+one of the following strategies.
+
+- `auto: true` deploys what the service repository itself defines for the
+  environment. See the [release artifacts] repository for how to deploy.
+- `release: "v0.1.0"` pins a release
+- `branch: "my-branch"` follows a branch
+- `suspend: true` stops updating the service
+
+Services using `auto` must push a Docker image for every commit and every
+release. They also need at least one Github release before they are added to
+production, because Kayron stops deploying to an environment as long as any
+`auto` version cannot be resolved.
+
+### Image Cleanup
+
+Kayron keeps the 30 most recent commit images and the 30 most recent release
+images per repository. Images that are used by any ECS service are never
+deleted, regardless of the environment.
+
 ### Usage
 
 At its core, Kayron is a simple [Cobra] command line tool, providing e.g. the
