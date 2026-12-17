@@ -3,13 +3,27 @@ package reference
 import (
 	"context"
 
+	"github.com/0xSplits/kayron/pkg/operator/release/resolver"
 	"github.com/0xSplits/kayron/pkg/release/schema/release"
+	deployrelease "github.com/0xSplits/kayron/pkg/release/schema/release/deploy/release"
 	"github.com/0xSplits/kayron/pkg/webhook"
 	"github.com/google/go-github/v76/github"
 	"github.com/xh3b4sd/tracer"
 )
 
 func (r *Reference) desRef(rel release.Struct) (string, error) {
+	// Resolve the version that the service repository itself defines for our
+	// environment, if the auto deployment strategy is selected.
+
+	if !rel.Deploy.Auto.Empty() {
+		ref, err := autRef(resolver.New(resolver.Config{Git: r.git, Own: r.own, Rep: rel.Github.String()}), r.env.Environment)
+		if err != nil {
+			return "", tracer.Mask(err, tracer.Context{Key: "repository", Value: rel.Github.String()})
+		}
+
+		return ref, nil
+	}
+
 	// Resolve the commit sha if the branch deployment strategy is selected. We
 	// try to fetch data on demand from Github's branch API first, and then try to
 	// compare the fetched result against our internal webhook cache. If a newer
@@ -47,6 +61,37 @@ func (r *Reference) desRef(rel release.Struct) (string, error) {
 	//
 
 	return "", nil
+}
+
+// autRef applies the environment rules of the release source repository to any
+// given service repository. Note that we do not consult the webhook cache here,
+// because it ignores branch deletions and prefers the newest commit timestamp.
+// Testing would otherwise be stuck on old commits after the "testing" branch got
+// deleted or reset.
+func autRef(res resolver.Interface, env string) (string, error) {
+	ref, err := resolver.Search(res, env)
+	if err != nil {
+		return "", tracer.Mask(err)
+	}
+
+	// An empty reference must never be deployed. The infrastructure release would
+	// otherwise be rendered without any version.
+
+	if ref == "" {
+		return "", tracer.Mask(autoReferenceEmptyError, tracer.Context{Key: "environment", Value: env})
+	}
+
+	// Release tags are written by humans. Invalid tags must be rejected here the
+	// same way as pinned releases are.
+
+	if env == "production" {
+		err := deployrelease.String(ref).Verify()
+		if err != nil {
+			return "", tracer.Mask(err)
+		}
+	}
+
+	return ref, nil
 }
 
 // pllCom tries to find the latest commit of a repository branch by pulling data

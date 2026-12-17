@@ -15,6 +15,7 @@ import (
 //	create a list with tag prefixes, e.g. sha or tag
 //
 //	if <= K, break
+//	ignore images used by any ECS service in any environment
 //	sort by date, oldest first
 //	create list of up to D items, never going beyond K
 //	for each D item
@@ -60,7 +61,14 @@ func (h *Handler) Ensure() error {
 
 	var rem []types.ImageDetail
 	{
-		rem = selRem(pre, Drop, Keep)
+		rem, err = h.remove(pre)
+		if err != nil {
+			return tracer.Mask(err)
+		}
+	}
+
+	if len(rem) == 0 {
+		return nil
 	}
 
 	// Use the resulting list of tagged images that we want to remove and find all

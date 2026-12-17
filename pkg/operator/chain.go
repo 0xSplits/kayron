@@ -30,7 +30,7 @@ func (o *Operator) Chain() [][]handler.Ensure {
 		//        of the service artifacts.
 		//
 		//     2. Lookup the Github reference of every release definition that
-		//        defines a branch deployment strategy. This populates the
+		//        defines an auto or branch deployment strategy. This populates the
 		//        DESIRED state of all artifact references.
 		//
 		//     3. Lookup the CloudFormation template of the infrastructure

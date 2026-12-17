@@ -16,9 +16,9 @@ func (r *Reference) Ensure() error {
 		rel = r.cac.Releases()
 	}
 
-	// Find the reference for every branch deployment strategy. The concurrently
-	// executed function below prevents network calls for every release that does
-	// not define a branch deployment strategy.
+	// Find the reference for every auto and branch deployment strategy. The
+	// concurrently executed function below prevents network calls for every other
+	// release.
 
 	fnc := func(i int, x cache.Object) error {
 		var err error
